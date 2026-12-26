@@ -4,7 +4,7 @@ const accountSchema = new mongoose.Schema({
     user: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
-        required: [true, "Account must be associated with a user"],
+        required: [true, "Account must be associated with an user"],
         index: true
     },
     status: {
@@ -23,7 +23,6 @@ const accountSchema = new mongoose.Schema({
 
 }, { timestamps: true })
 
-accountSchema.index({ user: 1, status: 1 })
 
 const Account = mongoose.model("Account", accountSchema)
 
