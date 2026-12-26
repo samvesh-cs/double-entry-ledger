@@ -3,8 +3,8 @@ import User from "../models/user.model.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import AppError from "../utils/AppError.js";
 import jwt from "jsonwebtoken";
+import { sendRegisterEmail } from "../services/email.service.js";
 
-// Generate JWT token
 function generateToken(userId) {
     return jwt.sign(
         { _id: userId },
@@ -13,7 +13,6 @@ function generateToken(userId) {
     );
 }
 
-// Set authentication cookie
 function setAuthCookie(res, token) {
     res.cookie("token", token, {
         httpOnly: true,
@@ -29,6 +28,10 @@ function setAuthCookie(res, token) {
  */
 async function userRegistrationController(req, res) {
     const { email, password, name } = req.body;
+
+    if (!email || !password || !name) {
+        throw new AppError(400, "Name, email, and password are required");
+    }
 
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -50,7 +53,7 @@ async function userRegistrationController(req, res) {
 
     setAuthCookie(res, token);
 
-    return res.status(201).json(
+    res.status(201).json(
         new ApiResponse(
             201,
             {
@@ -61,6 +64,8 @@ async function userRegistrationController(req, res) {
             "User registration successful"
         )
     );
+
+    sendRegisterEmail(user.email, user.name)
 }
 
 /**
@@ -69,6 +74,10 @@ async function userRegistrationController(req, res) {
  */
 async function userLoginController(req, res) {
     const { email, password } = req.body;
+    
+    if (!email || !password) {
+        throw new AppError(400, "Email, and password are required");
+    }
 
     const normalizedEmail = email.trim().toLowerCase();
 
