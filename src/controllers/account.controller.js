@@ -17,7 +17,23 @@ async function createAccountController(req, res) {
 
 }
 
+async function getUserAccountsController(req, res) {
+
+    const accounts = await Account.find({
+        user: req.user._id
+    })
+    res.status(201).json(
+        new ApiResponse(
+            201,
+            accounts,
+            "Accounts fetched successful"
+        )
+    );
+
+}
+
 export {
     createAccountController,
+    getUserAccountsController
 
 }

@@ -61,5 +61,65 @@ Thank you for registering with Backend Ledger! We're glad to have you on board.`
   await sendEmail(to, subject, text, html);
 }
 
+async function sendTransactionEmail(email, name, amount, toAccount) {
+  const to = email;
+  const subject = "Transaction Confirmation - Backend Ledger";
 
-export { sendRegisterEmail }
+  const text = `Hi ${name || "there"},
+
+Your transaction of ${amount} to account ${toAccount} has been completed successfully.`;
+
+  const html = `
+  <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
+    <h2>Transaction Successful</h2>
+    <p>Hi ${name || "there"},</p>
+    <p>Your transaction has been processed successfully. Here are the details:</p>
+    <div style="background-color: #f8f9fa; padding: 16px; border-radius: 6px; margin: 20px 0;">
+      <p style="margin: 4px 0;"><strong>Amount:</strong> ${amount}</p>
+      <p style="margin: 4px 0;"><strong>To Account:</strong> ${toAccount}</p>
+    </div>
+    <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
+    <p style="font-size: 12px; color: #999;">
+      If you didn't authorize this transaction, please contact support immediately.
+    </p>
+  </div>
+`;
+
+  await sendEmail(to, subject, text, html);
+}
+
+async function sendTransactionFailureEmail(email, name, amount, toAccount) {
+  const to = email;
+  const subject = "Transaction Failed - Backend Ledger";
+
+  const text = `Hi ${name || "there"},
+
+We regret to inform you that your transaction of ${amount} to account ${toAccount} could not be processed and has failed. No funds have been deducted from your account.`;
+
+  const html = `
+  <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
+    <h2 style="color: #dc2626;">Transaction Failed</h2>
+    <p>Hi ${name || "there"},</p>
+    <p>We regret to inform you that your recent transaction could not be processed. Here are the details:</p>
+    <div style="background-color: #fef2f2; padding: 16px; border-radius: 6px; margin: 20px 0;">
+      <p style="margin: 4px 0;"><strong>Amount:</strong> ${amount}</p>
+      <p style="margin: 4px 0;"><strong>To Account:</strong> ${toAccount}</p>
+    </div>
+    <p>No funds have been deducted from your account. Please try again later.</p>
+    <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
+    <p style="font-size: 12px; color: #999;">
+      If you continue to experience issues, please contact support.
+    </p>
+  </div>
+`;
+
+  await sendEmail(to, subject, text, html);
+}
+
+
+
+export {
+  sendRegisterEmail,
+  sendTransactionEmail,
+  sendTransactionFailureEmail
+}

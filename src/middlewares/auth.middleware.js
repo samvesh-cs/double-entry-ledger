@@ -23,5 +23,29 @@ async function authMiddleware(req, res, next) {
         return next(new AppError(401, "Unauthorized: access token is invalid"));
     }
 }
+async function authSystemUserMiddleware(req, res, next) {
+    const token = req.cookies?.token;
 
-export default authMiddleware;
+    if (!token) {
+        return next(new AppError(401, "Unauthorized: access token is missing"));
+    }
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        
+        const user = await User.findById(decoded._id).select("+systemUser")
+        if (!user.systemUser) {
+            return next(new AppError(403, "Forbidden access, not a system user"));
+        }
+
+        req.user = user;
+        next();
+    } catch (err) {
+        return next(new AppError(401, "Unauthorized: access token is invalid"));
+    }
+}
+
+export  {
+    authMiddleware,
+    authSystemUserMiddleware
+};
