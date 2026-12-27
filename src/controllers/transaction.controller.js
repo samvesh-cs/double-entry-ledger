@@ -3,7 +3,120 @@ import Transaction from "../models/transaction.model.js";
 import Ledger from "../models/ledger.model.js";
 import Account from "../models/account.model.js";
 import AppError from "../utils/AppError.js";
-import ApiResponse from "../utils/ApiResponse.js"; 
+import ApiResponse from "../utils/ApiResponse.js";
+import { sendTransactionEmail, sendTransactionFailureEmail } from "../services/email.service.js";
+
+async function createTransactionController(req, res) {
+
+    /**Validate Request */
+    const { fromAccount, toAccount, amount, idempotencyKey } = req.body;
+
+    if (!fromAccount || !toAccount || !amount || !idempotencyKey) {
+        return next(new AppError(400, "fromAccount, toAccount, amount and idempotency key are required"));
+    }
+
+    if (amount <= 0) {
+        return next(new AppError(400, "Amount must be greater than 0"));
+    }
+
+    const fromUserAccount = await Account.findById(fromAccount);
+
+    const toUserAccount = await Account.findById(toAccount);
+
+    if (!fromUserAccount || !toUserAccount) {
+        return next(new AppError(400, "Invalid From Account or To Account"));
+    }
+
+    /**Validate idempotency key */
+
+    const isTrasactionIsAlreadyExist = await Transaction.findOne({ idempotencyKey: idempotencyKey })
+
+    if (isTrasactionIsAlreadyExist) {
+        if (isTrasactionIsAlreadyExist.status === "COMPLETED") {
+            return res.status(200).json(
+                new ApiResponse(
+                    200,
+                    { transaction: isTrasactionIsAlreadyExist },
+                    "Transaction already processed"
+                )
+            );
+        }
+
+        if (isTrasactionIsAlreadyExist.status === "PENDING") {
+            return res.status(200).json(
+                new ApiResponse(
+                    200,
+                    null, "Transaction is still processing"
+                )
+            );
+        }
+
+        if (isTrasactionIsAlreadyExist.status === "FAILED") {
+            return next(new AppError(500, "Transaction processing failed"));
+        }
+
+        if (isTrasactionIsAlreadyExist.status === "REVERSED") {
+            return next(new AppError(500, "Transaction was reversed"));
+        }
+    }
+
+    /**Check account status */
+    if (fromUserAccount.status !== "ACTIVE" || toUserAccount.status !== "ACTIVE") {
+        return next(new AppError(400, "Both From Account and To Account must be ACTIVE to process transaction"));
+    }
+
+    /**Derive sender balance from ledger */
+
+    const balance = await fromUserAccount.getBalance()
+
+    if (balance < amount) {
+        return next(new AppError(400, `Insufficient Balance. Current Balance is ${balance} and the amount to be transferred is ${amount}`));
+
+    }
+
+    /**Create Transaction (PENDING) */
+    const session = await mongoose.startSession();
+    session.startTransaction();
+
+    const transaction = await Transaction.create({
+        fromAccount,
+        toAccount,
+        amount,
+        idempotencyKey,
+        status: "PENDING"
+    }, { session });
+
+    const debitLedgerEntry = await Ledger.create([{
+        account: fromAccount,
+        amount,
+        transaction: transaction._id,
+        type: "DEBIT"
+    }], { session });
+
+    const creditLedgerEntry = await Ledger.create([{
+        account: toAccount,
+        amount,
+        transaction: transaction._id,
+        type: "CREDIT"
+    }], { session });
+
+    transaction.status = "COMPLETED";
+    await transaction.save({ session });
+
+    await session.commitTransaction();
+    session.endSession();
+
+    await sendTransactionEmail(fromUserAccount.user.email, fromUserAccount.user.name, amount, toUserAccount._id);
+
+    return res.status(201).json(
+        new ApiResponse(
+            201,
+            transaction,
+            "Transaction completed successfully"
+        )
+    );
+
+}
 
 async function createInitialFundsTransaction(req, res, next) {
     const { toAccount, amount, idempotencyKey } = req.body;
@@ -75,5 +188,6 @@ async function createInitialFundsTransaction(req, res, next) {
 }
 
 export {
+    createTransactionController,
     createInitialFundsTransaction
 };
