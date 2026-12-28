@@ -6,7 +6,7 @@ import AppError from "../utils/AppError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import { sendTransactionEmail, sendTransactionFailureEmail } from "../services/email.service.js";
 
-async function createTransactionController(req, res) {
+async function createTransactionController(req, res, next) {
 
     /**Validate Request */
     const { fromAccount, toAccount, amount, idempotencyKey } = req.body;
@@ -78,13 +78,13 @@ async function createTransactionController(req, res) {
     const session = await mongoose.startSession();
     session.startTransaction();
 
-    const transaction = await Transaction.create({
+    const transaction = new Transaction({
         fromAccount,
         toAccount,
         amount,
         idempotencyKey,
         status: "PENDING"
-    }, { session });
+    });
 
     const debitLedgerEntry = await Ledger.create([{
         account: fromAccount,
@@ -139,6 +139,10 @@ async function createInitialFundsTransaction(req, res, next) {
     });
     if (!fromUserAccount) {
         return next(new AppError(400, "System user account not found"));
+    }
+
+    if (fromUserAccount._id.toString() === toUserAccount._id.toString()) {
+        return next(new AppError(400, "Cannot transfer funds to the same account"));
     }
 
     const session = await mongoose.startSession();
