@@ -4,7 +4,7 @@ import ApiResponse from "../utils/ApiResponse.js";
 import AppError from "../utils/AppError.js";
 import jwt from "jsonwebtoken";
 import { sendRegisterEmail } from "../services/email.service.js";
-
+import TokenBlackList from "../models/blacklist.model.js";
 function generateToken(userId) {
     return jwt.sign(
         { _id: userId },
@@ -22,10 +22,6 @@ function setAuthCookie(res, token) {
     });
 }
 
-/**
- * User registration controller
- * POST /api/auth/register
- */
 async function userRegistrationController(req, res) {
     const { email, password, name } = req.body;
 
@@ -68,10 +64,6 @@ async function userRegistrationController(req, res) {
     sendRegisterEmail(user.email, user.name)
 }
 
-/**
- * User login controller
- * POST /api/auth/login
- */
 async function userLoginController(req, res) {
     const { email, password } = req.body;
     
@@ -112,7 +104,30 @@ async function userLoginController(req, res) {
     );
 }
 
+async function userLogoutController(req, res) {
+    const token = req.cookies.token;
+    
+    if (!token) {
+        throw new AppError(200, "User logged out successfully");
+    }
+
+    res.clearCookie("token")
+
+    await TokenBlackList.create({
+        token:token
+    })
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            null,
+            "User logged out successful"
+        )
+    );
+}
+
 export {
     userRegistrationController,
-    userLoginController
+    userLoginController,
+    userLogoutController
 };

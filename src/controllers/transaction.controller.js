@@ -93,6 +93,10 @@ async function createTransactionController(req, res, next) {
         type: "DEBIT"
     }], { session });
 
+    await (()=>{
+        return new Promise((resolve)=> setTimeout(resolve,100*1000))
+    })()
+
     const creditLedgerEntry = await Ledger.create([{
         account: toAccount,
         amount,
