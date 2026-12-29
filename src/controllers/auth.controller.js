@@ -6,20 +6,21 @@ import { sendRegisterEmail } from "../services/email.service.js";
 import TokenBlackList from "../models/blacklist.model.js";
 
 const isProduction = process.env.NODE_ENV === "production";
+const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 const cookieOptions = {
     httpOnly: true,
     secure: isProduction,
     sameSite: isProduction ? "none" : "lax",
     path: "/",
-    maxAge: 3 * 24 * 60 * 60 * 1000
+    maxAge: TOKEN_TTL_SECONDS * 1000
 };
 
 function createSession(user, res) {
     const token = jwt.sign(
         { _id: user._id.toString() },
         process.env.JWT_SECRET,
-        { expiresIn: "7d" }
+        { expiresIn: TOKEN_TTL_SECONDS }
     );
 
     res.cookie("bank_ledger_token", token, cookieOptions);

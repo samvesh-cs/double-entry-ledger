@@ -4,7 +4,6 @@ import User from "../models/user.model.js";
 import TokenBlackList from "../models/blacklist.model.js";
 
 async function authMiddleware(req, res, next) {
-    console.log("token");
     const token = req.cookies?.bank_ledger_token;
 
     if (!token) {

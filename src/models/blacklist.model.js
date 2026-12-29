@@ -10,9 +10,9 @@ const tokenBlackListSchema = new mongoose.Schema({
 }, { timestamps: true })
 
 tokenBlackListSchema.index({ createdAt: 1 }, {
-    expireAfterSeconds: 60 * 60 * 24 * 3
+    expireAfterSeconds: 7 * 24 * 60 * 60 + 3600
 })
 
-const TokenBlackList = mongoose.model("TokenBlackList",tokenBlackListSchema)
+const TokenBlackList = mongoose.model("TokenBlackList", tokenBlackListSchema)
 
 export default TokenBlackList

@@ -34,6 +34,8 @@ const ledgerSchema = new mongoose.Schema({
 
 }, { timestamps: true })
 
+ledgerSchema.index({ transaction: 1, type: 1 }, { unique: true });
+
 function preventLedgerModification() {
     throw new Error("Ledger entries are immutable and cannot be modified or deleted");
 }

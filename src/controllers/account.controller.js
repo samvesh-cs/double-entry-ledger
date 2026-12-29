@@ -6,7 +6,7 @@ async function createAccountController(req, res) {
     const account = await Account.create({
         user: req.user._id
     })
-    
+
     res.status(201).json(
         new ApiResponse(
             201,
@@ -22,30 +22,29 @@ async function getUserAccountsController(req, res) {
     const accounts = await Account.find({
         user: req.user._id
     })
-    res.status(201).json(
+    res.status(200).json(
         new ApiResponse(
-            201,
+            200,
             accounts,
-            "Accounts fetched successful"
+            "Accounts fetched successfully"
         )
     );
-
 }
 
 async function getAccountBalance(req, res) {
 
     const { accountId } = req.params
-    
+
     const account = await Account.findOne({
         _id: accountId,
         user: req.user._id
     })
-    
+
 
     if (!account) {
         throw new AppError(404, "Account not found");
     }
-    
+
 
     const balance = await account.getBalance()
     res.status(200).json(
