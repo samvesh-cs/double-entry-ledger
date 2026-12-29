@@ -12,11 +12,11 @@ async function createTransactionController(req, res, next) {
     const { fromAccount, toAccount, amount, idempotencyKey } = req.body;
 
     if (!fromAccount || !toAccount || !amount || !idempotencyKey) {
-        return next(new AppError(400, "fromAccount, toAccount, amount and idempotency key are required"));
+        throw new AppError(400, "fromAccount, toAccount, amount and idempotency key are required");
     }
 
     if (amount <= 0) {
-        return next(new AppError(400, "Amount must be greater than 0"));
+       throw new AppError(400, "Amount must be greater than 0");
     }
 
     const fromUserAccount = await Account.findById(fromAccount);
@@ -24,7 +24,7 @@ async function createTransactionController(req, res, next) {
     const toUserAccount = await Account.findById(toAccount);
 
     if (!fromUserAccount || !toUserAccount) {
-        return next(new AppError(400, "Invalid From Account or To Account"));
+       throw new AppError(400, "Invalid From Account or To Account");
     }
 
     /**Validate idempotency key */
@@ -52,17 +52,17 @@ async function createTransactionController(req, res, next) {
         }
 
         if (isTrasactionIsAlreadyExist.status === "FAILED") {
-            return next(new AppError(500, "Transaction processing failed"));
+            throw new AppError(500, "Transaction processing failed");
         }
 
         if (isTrasactionIsAlreadyExist.status === "REVERSED") {
-            return next(new AppError(500, "Transaction was reversed"));
+            throw new AppError(500, "Transaction was reversed");
         }
     }
 
     /**Check account status */
     if (fromUserAccount.status !== "ACTIVE" || toUserAccount.status !== "ACTIVE") {
-        return next(new AppError(400, "Both From Account and To Account must be ACTIVE to process transaction"));
+        throw new AppError(400, "Both From Account and To Account must be ACTIVE to process transaction");
     }
 
     /**Derive sender balance from ledger */
@@ -70,7 +70,7 @@ async function createTransactionController(req, res, next) {
     const balance = await fromUserAccount.getBalance()
 
     if (balance < amount) {
-        return next(new AppError(400, `Insufficient Balance. Current Balance is ${balance} and the amount to be transferred is ${amount}`));
+        throw new AppError(400, `Insufficient Balance. Current Balance is ${balance} and the amount to be transferred is ${amount}`);
 
     }
 
@@ -126,27 +126,27 @@ async function createInitialFundsTransaction(req, res, next) {
     const { toAccount, amount, idempotencyKey } = req.body;
 
     if (!toAccount || !amount || !idempotencyKey) {
-        return next(new AppError(400, "toAccount, amount and idempotency key are required"));
+        throw new AppError(400, "toAccount, amount and idempotency key are required");
     }
 
     if (amount <= 0) {
-        return next(new AppError(400, "Amount must be greater than 0"));
+        throw new AppError(400, "Amount must be greater than 0");
     }
 
     const toUserAccount = await Account.findById(toAccount);
     if (!toUserAccount) {
-        return next(new AppError(400, "Invalid Account"));
+        throw new AppError(400, "Invalid Account");
     }
 
     const fromUserAccount = await Account.findOne({
         user: req.user._id
     });
     if (!fromUserAccount) {
-        return next(new AppError(400, "System user account not found"));
+       throw new AppError(400, "System user account not found");
     }
 
     if (fromUserAccount._id.toString() === toUserAccount._id.toString()) {
-        return next(new AppError(400, "Cannot transfer funds to the same account"));
+        throw new AppError(400, "Cannot transfer funds to the same account");
     }
 
     const session = await mongoose.startSession();
@@ -189,7 +189,7 @@ async function createInitialFundsTransaction(req, res, next) {
         );
     } catch (err) {
         await session.abortTransaction();
-        return next(err);
+        throw err;
     } finally {
         await session.endSession();
     }

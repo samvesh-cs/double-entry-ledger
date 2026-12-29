@@ -4,6 +4,7 @@ import {
     createTransactionController,
     createInitialFundsTransaction
 } from "../controllers/transaction.controller.js"
+import asyncHandler from "../utils/asyncHandler.js"
 
 const router = Router()
 
@@ -12,12 +13,12 @@ const router = Router()
  * - Create new transaction
  */
 
-router.post("/", authMiddleware, createTransactionController)
+router.post("/", authMiddleware, asyncHandler(createTransactionController))
 
 /**
  * - POST /api/transactions/system/initial-funds
  * - Create initial funds transaction from system user
  */
-router.post("/system/initial-funds", authSystemUserMiddleware, createInitialFundsTransaction)
+router.post("/system/initial-funds", authSystemUserMiddleware, asyncHandler(createInitialFundsTransaction))
 
 export default router

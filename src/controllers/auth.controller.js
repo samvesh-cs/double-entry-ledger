@@ -5,21 +5,25 @@ import AppError from "../utils/AppError.js";
 import jwt from "jsonwebtoken";
 import { sendRegisterEmail } from "../services/email.service.js";
 import TokenBlackList from "../models/blacklist.model.js";
-function generateToken(userId) {
-    return jwt.sign(
-        { _id: userId },
-        process.env.JWT_SECRET,
-        { expiresIn: "3d" }
-    );
-}
 
-function setAuthCookie(res, token) {
-    res.cookie("token", token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 3 * 24 * 60 * 60 * 1000
-    });
+const isProduction = process.env.NODE_ENV === "production";
+
+const cookieOptions = {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/",
+    maxAge: 3 * 24 * 60 * 60 * 1000
+};
+
+function createSession(user, res) {
+    const token = jwt.sign(
+        { userId: user._id.toString() },
+        process.env.JWT_SECRET,
+        { expiresIn: "7d" }
+    );
+
+    res.cookie("bank_ledger_token", token, cookieOptions);
 }
 
 async function userRegistrationController(req, res) {
@@ -45,9 +49,7 @@ async function userRegistrationController(req, res) {
         name: name.trim()
     });
 
-    const token = generateToken(user._id);
-
-    setAuthCookie(res, token);
+    createSession(user, res);
 
     res.status(201).json(
         new ApiResponse(
@@ -66,7 +68,7 @@ async function userRegistrationController(req, res) {
 
 async function userLoginController(req, res) {
     const { email, password } = req.body;
-    
+
     if (!email || !password) {
         throw new AppError(400, "Email, and password are required");
     }
@@ -87,9 +89,7 @@ async function userLoginController(req, res) {
         throw new AppError(401, "Invalid credentials");
     }
 
-    const token = generateToken(user._id);
-
-    setAuthCookie(res, token);
+    createSession(user, res);
 
     return res.status(200).json(
         new ApiResponse(
@@ -106,22 +106,28 @@ async function userLoginController(req, res) {
 
 async function userLogoutController(req, res) {
     const token = req.cookies.token;
-    
+
     if (!token) {
-        throw new AppError(200, "User logged out successfully");
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                null,
+                "User logged out successfully"
+            )
+        );
     }
 
     res.clearCookie("token")
 
     await TokenBlackList.create({
-        token:token
+        token: token
     })
 
     return res.status(200).json(
         new ApiResponse(
             200,
             null,
-            "User logged out successful"
+            "User logged out successfully"
         )
     );
 }

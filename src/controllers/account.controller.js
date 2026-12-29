@@ -1,12 +1,12 @@
 import Account from "../models/account.model.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import AppError from "../utils/AppError.js";
-async function createAccountController(req, res) {
-    const user = req.user
 
+async function createAccountController(req, res) {
     const account = await Account.create({
-        user: user._id
+        user: req.user._id
     })
+    
     res.status(201).json(
         new ApiResponse(
             201,
