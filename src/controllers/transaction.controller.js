@@ -37,8 +37,12 @@ function accountCheck(fromUserAccount, toUserAccount, user) {
     }
 }
 
-async function getExistingTransaction(idempotencyKey) {
-    const existing = await Transaction.findOne({ idempotencyKey });
+async function getExistingTransaction(fromUserAccount, idempotencyKey) {
+    const existing = await Transaction.findOne({
+        fromAccount: fromUserAccount._id,
+        idempotencyKey
+    });
+
     if (!existing) return null;
 
     if (existing.status === "FAILED") {
@@ -57,8 +61,13 @@ async function createTransactionController(req, res, next) {
     /*Validate Request */
     validateTransferInput(fromAccount, toAccount, amount, idempotencyKey)
 
+    const fromUserAccount = await Account.findById(fromAccount);
+    const toUserAccount = await Account.findById(toAccount);
+
+    accountCheck(fromUserAccount, toUserAccount, req.user)
+
     /*Idempotency Key Check */
-    const existing = await getExistingTransaction(idempotencyKey);
+    const existing = await getExistingTransaction(fromUserAccount, idempotencyKey);
     if (existing) {
         const message = existing.status === "COMPLETED"
             ? "Transaction already processed"
@@ -72,17 +81,11 @@ async function createTransactionController(req, res, next) {
             ));
     }
 
-    const fromUserAccount = await Account.findById(fromAccount);
-
-    const toUserAccount = await Account.findById(toAccount);
-
-    accountCheck(fromUserAccount, toUserAccount, req.user)
-
     /**Create Transaction (PENDING) */
     const session = await mongoose.startSession();
-    session.startTransaction();
 
     try {
+        session.startTransaction();
         /*balance check */
         const balance = await fromUserAccount.getBalance(session)
 
@@ -125,8 +128,9 @@ async function createTransactionController(req, res, next) {
             )
         );
     } catch (error) {
-        await session.abortTransaction()
-        throw error
+        if (session.inTransaction()) {
+            await session.abortTransaction().catch(() => { });
+        } throw error
     }
     finally {
         await session.endSession();
@@ -152,8 +156,22 @@ async function createInitialFundsTransaction(req, res, next) {
         throw new AppError(400, "Amount must be greater than 0");
     }
 
+    const toUserAccount = await Account.findById(toAccount);
+    if (!toUserAccount) {
+        throw new AppError(400, "Invalid Account");
+    }
+
+    const fromUserAccount = await Account.findOne({
+        user: req.user._id
+    });
+    if (!fromUserAccount) {
+        throw new AppError(400, "System user account not found");
+    }
+
+    accountCheck(fromUserAccount, toUserAccount, req.user)
+
     /*Idempotency Key Check */
-    const existing = await getExistingTransaction(idempotencyKey);
+    const existing = await getExistingTransaction(fromUserAccount, idempotencyKey);
     if (existing) {
         const message = existing.status === "COMPLETED"
             ? "Transaction already processed"
@@ -166,22 +184,6 @@ async function createInitialFundsTransaction(req, res, next) {
                 message
             ));
     }
-
-    const toUserAccount = await Account.findById(toAccount);
-
-    if (!toUserAccount) {
-        throw new AppError(400, "Invalid Account");
-    }
-
-    const fromUserAccount = await Account.findOne({
-        user: req.user._id
-    });
-
-    if (!fromUserAccount) {
-        throw new AppError(400, "System user account not found");
-    }
-
-    accountCheck(fromUserAccount, toUserAccount, req.user)
 
     const session = await mongoose.startSession()
     try {
@@ -223,7 +225,9 @@ async function createInitialFundsTransaction(req, res, next) {
             )
         );
     } catch (error) {
-        await session.abortTransaction()
+        if (session.inTransaction()) {
+            await session.abortTransaction().catch(() => { });
+        } 
         throw error
     }
     finally {

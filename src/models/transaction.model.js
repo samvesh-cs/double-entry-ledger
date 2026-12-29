@@ -36,6 +36,10 @@ const transactionSchema = new mongoose.Schema({
 
 }, { timestamps: true })
 
+transactionSchema.index(
+    { fromAccount: 1, idempotencyKey: 1 },
+    { unique: true }
+);
 
 const Transaction = mongoose.model("Transaction", transactionSchema)
 

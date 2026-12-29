@@ -10,17 +10,7 @@ import errorHandler from "./middlewares/error.middleware.js";
 
 const app = express()
 
-// app.set("trust proxy", 1);
-// app.use(helmet());
-
-// const allowedOrigins = process.env.FRONTEND_URLS
-//     .split(",")
-//     .map((url) => url.trim());
-
-// app.use(cors({
-//     origin: allowedOrigins,
-//     credentials: true,
-// }));
+app.use(helmet());
 
 app.use(cors())
 app.get("/", (req, res) => {

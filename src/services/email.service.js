@@ -21,6 +21,15 @@ transporter.verify((error, success) => {
   }
 });
 
+const escapeHtml = (value = "") =>
+    String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+
+
 // Function to send email
 const sendEmail = async (to, subject, text, html) => {
   try {
@@ -43,13 +52,13 @@ async function sendRegisterEmail(email, name) {
   const to = email;
   const subject = "Welcome to Backend Ledger";
 
-  const text = `Hi ${name || "there"},
+  const text = `Hi ${escapeHtml(name) || "there"},
 
 Thank you for registering with Backend Ledger! We're glad to have you on board.`;
 
   const html = `
   <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
-    <h2>Welcome aboard, ${name || "there"}!</h2>
+    <h2>Welcome aboard, ${escapeHtml(name) || "there"}!</h2>
     <p>Thank you for registering with Backend Ledger! We're glad to have you on board.</p>
     <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
     <p style="font-size: 12px; color: #999;">
@@ -65,14 +74,14 @@ async function sendTransactionEmail(email, name, amount, toAccount) {
   const to = email;
   const subject = "Transaction Confirmation - Backend Ledger";
 
-  const text = `Hi ${name || "there"},
+  const text = `Hi ${escapeHtml(name) || "there"},
 
-Your transaction of ${amount} to account ${toAccount} has been completed successfully.`;
+Your transaction of ${escapeHtml(amount)} to account ${escapeHtml(toAccount)} has been completed successfully.`;
 
   const html = `
   <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
     <h2>Transaction Successful</h2>
-    <p>Hi ${name || "there"},</p>
+    <p>Hi ${escapeHtml(name) || "there"},</p>
     <p>Your transaction has been processed successfully. Here are the details:</p>
     <div style="background-color: #f8f9fa; padding: 16px; border-radius: 6px; margin: 20px 0;">
       <p style="margin: 4px 0;"><strong>Amount:</strong> ${amount}</p>
