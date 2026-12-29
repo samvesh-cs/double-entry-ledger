@@ -24,11 +24,8 @@ const accountSchema = new mongoose.Schema({
 
 }, { timestamps: true })
 
-accountSchema.methods.getBalance = async function () {
-    const rawEntries = await Ledger.find({ account: this._id });
-    console.log("Raw Ledger Entries:", rawEntries);
-
-    const balanceData = await Ledger.aggregate([
+accountSchema.methods.getBalance = async function (session = null) {
+    const [result] = await Ledger.aggregate([
         { $match: { account: this._id } },
         {
             $group: {
@@ -48,17 +45,11 @@ accountSchema.methods.getBalance = async function () {
         {
             $project: {
                 _id: 0,
-                balance: { $subtract: ["$totalCredit", "$totalDebit"] } // Fixed here
+                balance: { $subtract: ["$totalCredit", "$totalDebit"] }
             }
         }
-    ]);
-    console.log("Account ID:", this._id);
-    console.log("Balance Data:", balanceData);
-
-    if (balanceData.length === 0) {
-        return 0;
-    }
-    return balanceData[0].balance;
+    ]).session(session)
+    return result ? result.balance : 0;
 };
 
 

@@ -11,7 +11,7 @@ import errorHandler from "./middlewares/error.middleware.js";
 const app = express()
 
 // app.set("trust proxy", 1);
-app.use(helmet());
+// app.use(helmet());
 
 // const allowedOrigins = process.env.FRONTEND_URLS
 //     .split(",")

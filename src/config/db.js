@@ -2,10 +2,10 @@ import mongoose from "mongoose"
 
 export default async function connectDB() {
     try {
-        mongoose.connect(process.env.MONGODB_URI)
+        await mongoose.connect(process.env.MONGODB_URI)
         console.log("DB connected sucessfully");
     } catch (error) {
-        console.log("Error Connecting To DB ");
+        console.error("Error connecting to DB:", error.message);
         process.exit(1)
     }
 }

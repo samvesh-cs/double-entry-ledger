@@ -1,4 +1,3 @@
-
 import User from "../models/user.model.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import AppError from "../utils/AppError.js";
@@ -18,7 +17,7 @@ const cookieOptions = {
 
 function createSession(user, res) {
     const token = jwt.sign(
-        { userId: user._id.toString() },
+        { _id: user._id.toString() },
         process.env.JWT_SECRET,
         { expiresIn: "7d" }
     );
@@ -105,7 +104,7 @@ async function userLoginController(req, res) {
 }
 
 async function userLogoutController(req, res) {
-    const token = req.cookies.token;
+    const token = req.cookies.bank_ledger_token;
 
     if (!token) {
         return res.status(200).json(
@@ -117,7 +116,7 @@ async function userLogoutController(req, res) {
         );
     }
 
-    res.clearCookie("token")
+    res.clearCookie("bank_ledger_token")
 
     await TokenBlackList.create({
         token: token
