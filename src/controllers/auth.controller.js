@@ -4,8 +4,9 @@ import AppError from "../utils/AppError.js";
 import jwt from "jsonwebtoken";
 import { sendRegisterEmail } from "../services/email.service.js";
 import TokenBlackList from "../models/blacklist.model.js";
+import { isProduction } from "../config/env.js";
+import { env } from "../config/env.js";
 
-const isProduction = process.env.NODE_ENV === "production";
 const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 const cookieOptions = {
@@ -19,7 +20,7 @@ const cookieOptions = {
 function createSession(user, res) {
     const token = jwt.sign(
         { _id: user._id.toString() },
-        process.env.JWT_SECRET,
+        env.JWT_SECRET,
         { expiresIn: TOKEN_TTL_SECONDS }
     );
 
@@ -117,11 +118,20 @@ async function userLogoutController(req, res) {
         );
     }
 
-    res.clearCookie("bank_ledger_token")
+    res.clearCookie("bank_ledger_token", {
+        httpOnly: cookieOptions.httpOnly,
+        secure: cookieOptions.secure,
+        sameSite: cookieOptions.sameSite,
+        path: cookieOptions.path,
+    });
 
-    await TokenBlackList.create({
-        token: token
-    })
+    //adds token if it does not exist avoids duplicate entries error
+    await TokenBlackList.updateOne(
+        { token },
+        { $setOnInsert: { token } }, //set only when new doc is created
+        { upsert: true }
+    );
+
 
     return res.status(200).json(
         new ApiResponse(

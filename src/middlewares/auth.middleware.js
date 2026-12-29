@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import AppError from "../utils/AppError.js";
 import User from "../models/user.model.js";
 import TokenBlackList from "../models/blacklist.model.js";
+import { env } from "../config/env.js";
 
 async function authMiddleware(req, res, next) {
     const token = req.cookies?.bank_ledger_token;
@@ -18,7 +19,7 @@ async function authMiddleware(req, res, next) {
 
     let decoded
     try {
-        decoded = jwt.verify(token, process.env.JWT_SECRET);
+        decoded = jwt.verify(token, env.JWT_SECRET);
 
     } catch (err) {
         throw new AppError(401, "Unauthorized: access token is invalid");
@@ -49,7 +50,7 @@ async function authSystemUserMiddleware(req, res, next) {
 
     let decoded
     try {
-        decoded = jwt.verify(token, process.env.JWT_SECRET);
+        decoded = jwt.verify(token, env.JWT_SECRET);
     } catch (err) {
         throw new AppError(401, "Unauthorized: access token is invalid");
     }
