@@ -4,7 +4,7 @@ import Ledger from "../models/ledger.model.js";
 import Account from "../models/account.model.js";
 import AppError from "../utils/AppError.js";
 import ApiResponse from "../utils/ApiResponse.js";
-import { sendTransactionEmail, sendTransactionFailureEmail } from "../services/email.service.js";
+import { sendTransactionEmail } from "../services/email.service.js";
 
 function validateTransferInput(fromAccount, toAccount, amount, idempotencyKey) {
     if (!fromAccount || !toAccount || !amount || !idempotencyKey) {

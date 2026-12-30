@@ -24,13 +24,11 @@ const transactionSchema = new mongoose.Schema({
     amount: {
         type: Number,
         required: [true, "Amount  is required for creating transaction"],
-        min: [0, "Transaction amount must be more than 0"]
+        min: [0.01, "Transaction amount must be more than 0"]
     },
     idempotencyKey: {
         type: String,
         required: [true, "Idempotency key is required for creating transaction"],
-        unique: true,
-        index: true,
     },
 
 

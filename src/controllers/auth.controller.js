@@ -30,14 +30,8 @@ function createSession(user, res) {
 async function userRegistrationController(req, res) {
     const { email, password, name } = req.body;
 
-    if (!email || !password || !name) {
-        throw new AppError(400, "Name, email, and password are required");
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
-
     const isExist = await User.findOne({
-        email: normalizedEmail
+        email: email
     });
 
     if (isExist) {
@@ -45,7 +39,7 @@ async function userRegistrationController(req, res) {
     }
 
     const user = await User.create({
-        email: normalizedEmail,
+        email: email,
         password,
         name: name.trim()
     });
@@ -70,14 +64,8 @@ async function userRegistrationController(req, res) {
 async function userLoginController(req, res) {
     const { email, password } = req.body;
 
-    if (!email || !password) {
-        throw new AppError(400, "Email, and password are required");
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
-
     const user = await User.findOne({
-        email: normalizedEmail
+        email: email
     }).select("+password");
 
     if (!user) {

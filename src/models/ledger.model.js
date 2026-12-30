@@ -11,7 +11,7 @@ const ledgerSchema = new mongoose.Schema({
     amount: {
         type: Number,
         required: [true, "Amount is required for creating a ledger entry"],
-        min: [0, "Amount must be more than 0"],
+        min: [0.01, "Amount must be more than 0"],
         immutable: true
     },
     transaction: {

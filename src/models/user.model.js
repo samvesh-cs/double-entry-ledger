@@ -20,7 +20,7 @@ const userSchema = new mongoose.Schema({
     password: {
         type: String,
         required: [true, "Password is required for creating an account"],
-        minlength: [8, "Password should contain more min 8 character"],
+        minlength: [8, "Password should contain min 8 character"],
         select: false
     },
     systemUser:{

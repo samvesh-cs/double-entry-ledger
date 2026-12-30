@@ -5,6 +5,8 @@ import {
     userLogoutController
 } from "../controllers/auth.controller.js"
 import authLimiter from "../middlewares/rateLimiter.middleware.js"
+import { validate } from "../middlewares/validate.middleware.js"
+import { registerSchema, loginSchema } from "../validators/auth.validator.js"
 
 const router = Router()
 
@@ -12,13 +14,13 @@ const router = Router()
  * User registration controller
  * POST /api/auth/register
  */
-router.post("/register", authLimiter, userRegistrationController)
+router.post("/register", authLimiter, validate(registerSchema), userRegistrationController)
 
 /**
  * User login controller
  * POST /api/auth/login
  */
-router.post("/login", authLimiter, userLoginController)
+router.post("/login", authLimiter, validate(loginSchema), userLoginController)
 
 /**
  * User logout controller

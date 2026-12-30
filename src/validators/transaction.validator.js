@@ -3,7 +3,10 @@ import { z } from "zod"
 const positiveMoney = z
     .number()
     .positive("Amount must be greater than 0")
-    .refine((val) => Math.round(val * 100) === val * 100, {
+    .refine((val) => {
+        const decimals = String(val).split(".")[1];
+        return !decimals || decimals.length <= 2;
+    }, {
         message: "Amount can have at most 2 decimal places",
     });
 
