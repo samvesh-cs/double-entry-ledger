@@ -10,13 +10,13 @@ const envSchema = z.object({
 
     JWT_SECRET: z.string().min(1, "JWT_SECRET is required"),
 
-    EMAIL_USER: z.string().min(1, "EMAIL_USER is required"),
+    EMAIL_USER: z.string().email().optional(),
 
-    CLIENT_ID: z.string().min(1, "CLIENT_ID is required"),
+    CLIENT_ID: z.string().min(1).optional(),
 
-    CLIENT_SECRET: z.string().min(1, "CLIENT_SECRET is required"),
+    CLIENT_SECRET: z.string().min(1).optional(),
 
-    REFRESH_TOKEN: z.string().min(1, "REFRESH_TOKEN is required"),
+    REFRESH_TOKEN: z.string().min(1).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
