@@ -6,16 +6,6 @@ import AppError from "../utils/AppError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import { sendTransactionEmail } from "../services/email.service.js";
 
-function validateTransferInput(fromAccount, toAccount, amount, idempotencyKey) {
-    if (!fromAccount || !toAccount || !amount || !idempotencyKey) {
-        throw new AppError(400, "fromAccount, toAccount, amount and idempotency key are required");
-    }
-
-    if (typeof amount !== "number" || amount <= 0) {
-        throw new AppError(400, "Amount must be greater than 0");
-    }
-}
-
 function accountCheck(fromUserAccount, toUserAccount, user) {
     if (!fromUserAccount || !toUserAccount) {
         throw new AppError(400, "Invalid From Account or To Account");
@@ -37,13 +27,21 @@ function accountCheck(fromUserAccount, toUserAccount, user) {
     }
 }
 
-async function getExistingTransaction(fromUserAccount, idempotencyKey) {
+async function getExistingTransaction(fromUserAccount, toUserAccount, amount, idempotencyKey) {
     const existing = await Transaction.findOne({
         fromAccount: fromUserAccount._id,
         idempotencyKey
     });
 
     if (!existing) return null;
+
+    // reject if same idempotency key is reused with different recipient or amount
+    if (
+        existing.toAccount.toString() !== toUserAccount._id.toString() ||
+        existing.amount !== amount
+    ) {
+        throw new AppError(409, "Idempotency key already used with a different request");
+    }
 
     if (existing.status === "FAILED") {
         throw new AppError(500, "Transaction processing failed. Try again");
@@ -54,12 +52,9 @@ async function getExistingTransaction(fromUserAccount, idempotencyKey) {
     return existing; // COMPLETED or PENDING
 }
 
-async function createTransactionController(req, res, next) {
+async function createTransactionController(req, res) {
 
     const { fromAccount, toAccount, amount, idempotencyKey } = req.body;
-
-    /*Validate Request */
-    validateTransferInput(fromAccount, toAccount, amount, idempotencyKey)
 
     const fromUserAccount = await Account.findById(fromAccount);
     const toUserAccount = await Account.findById(toAccount);
@@ -67,7 +62,12 @@ async function createTransactionController(req, res, next) {
     accountCheck(fromUserAccount, toUserAccount, req.user)
 
     /*Idempotency Key Check */
-    const existing = await getExistingTransaction(fromUserAccount, idempotencyKey);
+    const existing = await getExistingTransaction(
+        fromUserAccount,
+        toUserAccount,
+        amount,
+        idempotencyKey
+    );
     if (existing) {
         const message = existing.status === "COMPLETED"
             ? "Transaction already processed"
@@ -145,16 +145,8 @@ async function createTransactionController(req, res, next) {
 
 }
 
-async function createInitialFundsTransaction(req, res, next) {
+async function createInitialFundsTransaction(req, res) {
     const { toAccount, amount, idempotencyKey } = req.body;
-
-    if (!toAccount || !amount || !idempotencyKey) {
-        throw new AppError(400, "toAccount, amount and idempotency key are required");
-    }
-
-    if (typeof amount !== "number" || amount <= 0) {
-        throw new AppError(400, "Amount must be greater than 0");
-    }
 
     const toUserAccount = await Account.findById(toAccount);
     if (!toUserAccount) {
@@ -171,7 +163,12 @@ async function createInitialFundsTransaction(req, res, next) {
     accountCheck(fromUserAccount, toUserAccount, req.user)
 
     /*Idempotency Key Check */
-    const existing = await getExistingTransaction(fromUserAccount, idempotencyKey);
+    const existing = await getExistingTransaction(
+        fromUserAccount,
+        toUserAccount,
+        amount,
+        idempotencyKey
+    );
     if (existing) {
         const message = existing.status === "COMPLETED"
             ? "Transaction already processed"
@@ -227,7 +224,7 @@ async function createInitialFundsTransaction(req, res, next) {
     } catch (error) {
         if (session.inTransaction()) {
             await session.abortTransaction().catch(() => { });
-        } 
+        }
         throw error
     }
     finally {
